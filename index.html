@@ -2,127 +2,532 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мои инструменты</title>
+    <title>Обработка PDF-претензий | СИБУР</title>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f0f2f5;
-            color: #333;
-            margin: 0;
-            padding: 40px 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        :root {
+            --sibur-teal: #008C95;
+            --sibur-dark-teal: #00313C;
+            --sibur-orange: #E04E39;
+            --bg-light: #f4f7f9;
+            --text-dark: #2c3e50;
         }
-        h1 { margin-bottom: 30px; color: #1a1a1a; }
-        .tools-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-            max-width: 900px;
-            width: 100%;
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg-light); 
+            margin: 0; 
+            padding: 0; 
+            color: var(--text-dark);
         }
-        .card {
-            background: #fff;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-            display: flex;
-            flex-direction: column;
-            border: 1px solid #e1e4e8;
-        }
-        .card h2 {
-            margin-top: 0;
-            font-size: 20px;
-            color: #0969da;
-        }
-        .card p {
-            color: #57606a;
-            font-size: 14px;
-            line-height: 1.5;
-            flex-grow: 1;
-        }
-        .btn-group {
-            display: flex;
-            gap: 10px;
-            margin-top: 15px;
-            flex-wrap: wrap;
-        }
-        .btn {
-            text-decoration: none;
-            padding: 10px 16px;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 600;
-            text-align: center;
-            cursor: pointer;
-            transition: 0.2s;
-            border: 1px solid transparent;
-        }
-        .btn-primary {
-            background-color: #2ea44f;
+
+        .header {
+            background-color: var(--sibur-dark-teal);
             color: white;
-            cursor: grab;
+            padding: 16px 40px;
+            display: flex;
+            align-items: center;
+            border-bottom: 4px solid var(--sibur-teal);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
-        .btn-primary:active { cursor: grabbing; }
-        .btn-primary:hover { background-color: #2c974b; }
-        .btn-secondary {
-            background-color: #f6f8fa;
-            color: #24292f;
-            border-color: rgba(27,31,36,0.15);
+
+        .logo-img {
+            height: 35px;
+            margin-right: 20px;
+            object-fit: contain;
         }
-        .btn-secondary:hover { background-color: #f3f4f6; }
-        .note {
-            margin-top: 40px;
-            font-size: 14px;
-            color: #57606a;
-            max-width: 600px;
-            text-align: center;
-            background: #fff;
-            padding: 15px 20px;
-            border-radius: 8px;
-            border-left: 4px solid #0969da;
+
+        .logo-fallback {
+            font-family: 'Arial Black', Impact, sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: -1px;
+            color: #3EB4B8;
+            text-transform: uppercase;
+            margin-right: 20px;
+            display: none;
+        }
+
+        .header-divider {
+            width: 2px;
+            height: 30px;
+            background-color: rgba(255, 255, 255, 0.2);
+            margin: 0 20px;
+        }
+        .header-title {
+            font-size: 18px;
+            font-weight: 400;
+            opacity: 0.9;
+            letter-spacing: 0.5px;
+        }
+
+        .container { 
+            max-width: 800px; 
+            margin: 40px auto; 
+            background: white; 
+            padding: 30px 40px; 
+            border-radius: 8px; 
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08); 
+            border-top: 5px solid var(--sibur-teal);
+        }
+
+        .step { margin-bottom: 24px; }
+        label { 
+            display: block; 
+            font-weight: 600; 
+            margin-bottom: 8px; 
+            color: var(--sibur-dark-teal);
+        }
+        input[type="file"] { 
+            padding: 10px; 
+            border: 2px dashed #b0c4c8; 
+            border-radius: 6px; 
+            width: 100%; 
+            box-sizing: border-box; 
+            background-color: #fafbfc;
+            transition: border-color 0.2s;
+        }
+        input[type="file"]:hover {
+            border-color: var(--sibur-teal);
+        }
+
+        button { 
+            padding: 12px 24px; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            font-size: 15px; 
+            transition: all 0.2s ease;
+        }
+
+        #processBtn { 
+            background-color: var(--sibur-teal); 
+            color: white; 
+            width: 100%; 
+            padding: 16px; 
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        #processBtn:hover:not(:disabled) { 
+            background-color: #007880; 
+            box-shadow: 0 4px 12px rgba(0, 140, 149, 0.3);
+        }
+        #processBtn:disabled { 
+            background-color: #cccccc; 
+            cursor: not-allowed; 
+            color: #888;
+        }
+
+        #resetBtn { 
+            background-color: transparent; 
+            color: var(--sibur-orange); 
+            border: 2px solid var(--sibur-orange); 
+            width: 100%; 
+            margin-top: 12px; 
+            padding: 10px; 
+            font-size: 13px; 
+        }
+        #resetBtn:hover { 
+            background-color: var(--sibur-orange); 
+            color: white;
+        }
+
+        #status { 
+            margin-top: 24px; 
+            padding: 16px; 
+            border-radius: 6px; 
+            background: #f0f4f8; 
+            font-size: 14px; 
+            border-left: 4px solid #ccc;
+        }
+        #status.success { background: #e6f7ed; color: #1e7e34; border-left-color: #1e7e34; }
+        #status.error { background: #fdecea; color: #b71c1c; border-left-color: #b71c1c; }
+        #status.busy { background: #fff8e1; color: #8a6d00; border-left-color: #ffc107; }
+
+        #debugLog { 
+            width: 100%; 
+            height: 150px; 
+            margin-top: 20px; 
+            font-family: 'Consolas', monospace; 
+            font-size: 12px; 
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            display: none; 
+            box-sizing: border-box;
+            resize: vertical;
         }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-populate@1.21.0/browser/xlsx-populate.min.js"></script>
 </head>
 <body>
 
-    <h1>Мои рабочие инструменты</h1>
+<div class="header">
+    <div class="header-logo">
+        <img src="logo.png" alt="СИБУР" class="logo-img" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='block';">
+        <span id="fallback-logo" class="logo-fallback">СИБУР</span>
+    </div>
+    <div class="header-divider"></div>
+    <div class="header-title">Обработка PDF-претензий</div>
+</div>
 
-    <div class="tools-grid">
-        <!-- Карточка 1: Средние ставки -->
-        <div class="card">
-            <h2>📊 Средние ставки</h2>
-            <p>Добавляет информацию по средним ставкам на страницу с таблицей перевозок.</p>
-            <div class="btn-group">
-                <!-- Кнопка-букмарклет для перетаскивания -->
-                <a href="javascript:(async()=>{const readClip=async()=>{try{return await navigator.clipboard.readText()}catch(e){return null}};function isValidRates(s){if(!s||!s.trim().startsWith('{'))return false;try{var o=JSON.parse(s);var k=Object.keys(o);if(!k.length)return false;var v=o[k[0]];return v&&typeof v==='object'&&typeof v.avg==='number'&&typeof v.count==='number';}catch(e){return false;}}let input=await readClip();let src='буфер обмена';if(!isValidRates(input)){input=localStorage.getItem('loginet-avg-data');src='кэш';}if(!input){input=prompt('Вставьте JSON со средними ставками:');src='ручной ввод';}if(!input)return;let data;try{data=JSON.parse(input);}catch(e){alert('Неверный JSON: '+e.message);return;}if(src!=='кэш'){try{localStorage.setItem('loginet-avg-data',input);localStorage.setItem('loginet-avg-data-ts',String(Date.now()));}catch(e){}}if(window.__loginetAvgCleanup){try{window.__loginetAvgCleanup();}catch(e){}}function norm(s){return String(s||'').toLowerCase().replace(/[→\-–—]/g,' ').replace(/[()]/g,' ').replace(/\s+/g,' ').trim();}function wordsOf(s){return s.split(/\s+/).filter(function(w){return w.length>=3;});}function isLetterChar(ch){return /[a-zа-яё0-9]/i.test(ch);}function findWholeWord(w,hay,start){var idx=start||0;while(true){var p=hay.indexOf(w,idx);if(p<0)return -1;var before=p===0?'':hay.charAt(p-1);var after=(p+w.length>=hay.length)?'':hay.charAt(p+w.length);if((!before||!isLetterChar(before))&&(!after||!isLetterChar(after)))return p;idx=p+1;}}function findWordPos(w,hay,start){start=start||0;var p=findWholeWord(w,hay,start);if(p>=0)return p;var hws=wordsOf(hay);var acc=0;for(var i=0;i<hws.length;i++){var x=hws[i];var mn=Math.min(w.length,x.length),mx=Math.max(w.length,x.length);if(mn>=3&&mx>0&&(w.indexOf(x)>=0||x.indexOf(w)>=0)&&(mn/mx)>=0.9){if(acc>=start)return acc;}acc+=x.length+1;}return -1;}function analyzeWithStart(query,hay,start){var ws=wordsOf(norm(query));if(!ws.length)return{cov:0,minPos:-1,maxPos:-1};var hit=0,minPos=-1,maxPos=-1;ws.forEach(function(w){var p=findWordPos(w,hay,start);if(p>=0){hit++;if(minPos<0||p<minPos)minPos=p;var end=p+w.length;if(end>maxPos)maxPos=end;}});return{cov:hit/ws.length,minPos:minPos,maxPos:maxPos};}var entries=[];for(var k in data){var pp=k.split('|');var dirPart=pp[0];var curPart=pp[1]||'';entries.push({key:k,dirPart:dirPart,curPart:curPart,nFull:norm(dirPart),val:Object.assign({key:dirPart},data[k])});}var matchCache={};function matchFor(from,to,wantCur){var ck=from+'|'+to+'|'+wantCur;if(ck in matchCache)return matchCache[ck];var best=null,bestScore=0,altBest=null,altScore=0;for(var i=0;i<entries.length;i++){var e=entries[i];var aF=analyzeWithStart(from,e.nFull,0);if(aF.cov<0.5)continue;var aT=analyzeWithStart(to,e.nFull,aF.maxPos);if(aT.cov<0.5)continue;var score=aF.cov*10+aT.cov;if(e.curPart&&wantCur&&e.curPart===wantCur){if(score>bestScore){bestScore=score;best=e.val;}}else{if(score>altScore){altScore=score;altBest=e.val;}}}var result=best||altBest;matchCache[ck]=result;return result;}function closePop(){document.querySelectorAll('.loginet-avg-pop').forEach(function(e){e.remove()});}function cellCurrency(txt){if(/€/.test(txt))return'€';if(/\$/.test(txt))return'$';if(/₽/.test(txt))return'₽';return'';}function cellCurrencyCode(sym){if(sym==='€')return'EUR';if(sym==='$')return'USD';if(sym==='₽')return'RUB';return'';}function makeBadge(best,bid,curSym){var pct=null;if(bid!=null&&bid>0&&best.avg){pct=Math.round(((bid-best.avg)/best.avg)*100);}var bg='#eceff1',fg='#455a64';if(pct!==null){if(pct<0){bg='#c8e6c9';fg='#1b5e20';}else if(pct<=15){bg='#fff3e0';fg='#e65100';}else{bg='#ffcdd2';fg='#b71c1c';}}var sym=curSym||'₽';var badge=document.createElement('span');badge.className='loginet-avg-badge';badge.style.cssText='display:inline-block;box-sizing:border-box;text-align:right;padding:4px 10px;border-radius:8px;background:'+bg+';color:'+fg+';font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;cursor:pointer;user-select:none;';var label='сред: '+best.avg+' '+sym+' ('+best.count+')';if(pct!==null)label+=' · '+(pct>0?'+':'')+pct+'%';badge.textContent=label;badge.title='Клик — детализация. Совпало с: '+best.key;badge.addEventListener('click',function(ev){ev.stopPropagation();var wasOpen=badge.dataset.open==='1';closePop();document.querySelectorAll('.loginet-avg-badge').forEach(function(b){b.dataset.open='0';});if(wasOpen)return;badge.dataset.open='1';var pop=document.createElement('div');pop.className='loginet-avg-pop';pop.style.cssText='position:absolute;z-index:99999;background:#fff;border:1px solid #cfd8dc;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.20);padding:30px 16px 14px 16px;font-size:14px;color:#222;min-width:320px;max-width:440px;max-height:420px;overflow:auto;';var closeBtn=document.createElement('span');closeBtn.textContent='×';closeBtn.title='Закрыть';closeBtn.style.cssText='position:absolute;top:6px;right:8px;width:24px;height:24px;line-height:22px;text-align:center;font-size:22px;font-weight:700;color:#90a4ae;cursor:pointer;border-radius:50%;user-select:none;';closeBtn.addEventListener('mouseenter',function(){closeBtn.style.background='#eceff1';closeBtn.style.color='#37474f';});closeBtn.addEventListener('mouseleave',function(){closeBtn.style.background='transparent';closeBtn.style.color='#90a4ae';});closeBtn.addEventListener('click',function(e){e.stopPropagation();closePop();document.querySelectorAll('.loginet-avg-badge').forEach(function(b){b.dataset.open='0';});});pop.appendChild(closeBtn);var content=document.createElement('div');var h='<div style=\'font-weight:700;font-size:15px;margin-bottom:8px;padding-right:20px;line-height:1.3;\'>'+best.key+(best.currency?' · '+best.currency:'')+'</div>';h+='<div style=\'color:#555;margin-bottom:10px;line-height:1.5;\'>сред: <b>'+best.avg+' '+sym+'</b> · медиана: '+best.median+' '+sym+' · мин: '+best.min+' · макс: '+best.max+' · ставок: '+best.count;if(pct!==null)h+='<br>текущая: <b>'+bid+' '+sym+'</b> ('+(pct>0?'+':'')+pct+'% к средней)';h+='</div>';if(best.items&&best.items.length){h+='<table style=\'border-collapse:collapse;width:100%;font-size:13px;\'><thead><tr><th style=\'text-align:left;border-bottom:2px solid #eee;padding:5px 8px;font-weight:700;\'>Дата</th><th style=\'text-align:left;border-bottom:2px solid #eee;padding:5px 8px;font-weight:700;\'>№ перевозки</th><th style=\'text-align:right;border-bottom:2px solid #eee;padding:5px 8px;font-weight:700;\'>Ставка, '+sym+'</th></tr></thead><tbody>';best.items.forEach(function(it){h+='<tr><td style=\'padding:5px 8px;border-bottom:1px solid #f4f4f4;white-space:nowrap;\'>'+(it.date||'—')+'</td><td style=\'padding:5px 8px;border-bottom:1px solid #f4f4f4;white-space:nowrap;color:#555;\'>'+(it.id||'—')+'</td><td style=\'padding:5px 8px;border-bottom:1px solid #f4f4f4;text-align:right;\'>'+it.rate+'</td></tr>';});h+='</tbody></table>';}content.innerHTML=h;pop.appendChild(content);document.body.appendChild(pop);var r=badge.getBoundingClientRect();var top=r.bottom+window.scrollY+8;var left=r.left+window.scrollX;var pw=pop.offsetWidth;if(left+pw>window.scrollX+document.documentElement.clientWidth-8)left=window.scrollX+document.documentElement.clientWidth-pw-8;pop.style.top=top+'px';pop.style.left=left+'px';});return badge;}function getTargetColIndex(){var ths=document.querySelectorAll('th');for(var i=0;i<ths.length;i++){var txt=ths[i].textContent.toLowerCase();if(txt.indexOf('лучшая ставка')>=0||txt.indexOf('финансовая ставка')>=0){return i;}}return -1;}function processRow(td,from,to,colIdx){var row=td.closest('tr');if(!row)return false;var rowKey=from+'|'+to;var cells=row.querySelectorAll('td');var target=null;if(colIdx>=0&&colIdx<cells.length){target=cells[colIdx];}else{for(var i=0;i<cells.length;i++){if(/[₽€$]/.test(cells[i].textContent)){target=cells[i];break;}}}if(!target)return false;if(row.dataset.loginetAvgKey===rowKey&&target.querySelector('.loginet-avg-row'))return false;var cellText=target.textContent||'';var m=cellText.match(/(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*[₽€$]?/);var bid=null;if(m){var raw=m[1].replace(/[\s\u00a0]/g,'').replace(',','.');bid=parseFloat(raw);if(!isFinite(bid))bid=null;}if(!target.__loginetAvgOrig){target.__loginetAvgOrig=target.innerHTML;}var curSym=cellCurrency(cellText);var curCode=cellCurrencyCode(curSym);var best=matchFor(from,to,curCode);target.innerHTML='<div class=\'loginet-avg-row\' style=\'display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;width:100%;\'><span class=\'loginet-avg-price\' style=\'display:inline-block;flex:0 0 140px;width:140px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\'>'+target.__loginetAvgOrig+'</span><span class=\'loginet-avg-slot\' style=\'display:inline-block;flex:1 1 auto;min-width:0;text-align:right;\'></span></div>';var slot=target.querySelector('.loginet-avg-slot');if(best){slot.appendChild(makeBadge(best,bid,curSym||'₽'));}row.dataset.loginetAvgKey=rowKey;return !!best;}function applyBadges(){var matched=0;var colIdx=getTargetColIndex();document.querySelectorAll('td').forEach(function(td){var truncs=td.querySelectorAll('div.truncate[title]');if(truncs.length<2)return;var from=truncs[0].getAttribute('title');var to=truncs[truncs.length-1].getAttribute('title');if(processRow(td,from,to,colIdx))matched++;});return matched;}var docClickHandler=function(e){if(e.target&&e.target.closest&&(e.target.closest('.loginet-avg-pop')||e.target.closest('.loginet-avg-badge')))return;closePop();document.querySelectorAll('.loginet-avg-badge').forEach(function(b){b.dataset.open='0';});};document.addEventListener('click',docClickHandler,true);var initial=applyBadges();var intervalId=setInterval(applyBadges,500);window.__loginetAvgCleanup=function(){document.removeEventListener('click',docClickHandler,true);clearInterval(intervalId);document.querySelectorAll('.loginet-avg-badge').forEach(function(b){b.remove();});document.querySelectorAll('.loginet-avg-pop').forEach(function(p){p.remove();});document.querySelectorAll('td').forEach(function(td){if(td.__loginetAvgOrig!==undefined){td.innerHTML=td.__loginetAvgOrig;try{delete td.__loginetAvgOrig;}catch(e){td.__loginetAvgOrig=undefined;}}});document.querySelectorAll('tr[data-loginet-avg-key]').forEach(function(tr){tr.removeAttribute('data-loginet-avg-key');});};var srcInfo=src;if(src==='кэш'){var ts=parseInt(localStorage.getItem('loginet-avg-data-ts')||'0',10);if(ts){var d=new Date(ts);srcInfo='кэш от '+d.toLocaleString('ru-RU');}}alert('Сопоставлено: '+initial+'.\nДанные: '+srcInfo);})();" class="btn btn-primary" title="Перетащите меня в закладки">
-                    ⬇️ Перетащить в закладки
-                </a>
-                <!-- Кнопка перехода на рабочий сайт -->
-                <a href="https://loginet.example.com" target="_blank" class="btn btn-secondary">
-                    🌐 Открыть сайт
-                </a>
-            </div>
-        </div>
-
-        <!-- Карточка 2: Пример для будущего инструмента -->
-        <div class="card" style="opacity: 0.6; border-style: dashed;">
-            <h2>➕ Новый инструмент</h2>
-            <p>Здесь скоро появится описание вашего следующего скрипта или полезной утилиты.</p>
-            <div class="btn-group">
-                <span class="btn btn-secondary" style="cursor: not-allowed;">В разработке...</span>
-            </div>
-        </div>
+<div class="container">
+    <div class="step" id="templateStep" style="display: none;">
+        <label for="templateFile">1. Выберите файл шаблона (.xlsx) — <i>выбирается один раз</i>:</label>
+        <input type="file" id="templateFile" accept=".xlsx">
     </div>
 
-    <div class="note">
-        <b>Как установить инструмент?</b><br>
-        1. Включите панель закладок в браузере (Ctrl+Shift+B).<br>
-        2. Схватите мышкой зеленую кнопку <b>«Перетащить в закладки»</b> и перетащите её на панель закладок.<br>
-        3. Перейдите на рабочий сайт и нажмите на созданную закладку.
+    <div class="step" id="pdfStep" style="display: none;">
+        <label for="pdfFiles">Выберите PDF-файлы для обработки:</label>
+        <input type="file" id="pdfFiles" accept=".pdf" multiple>
     </div>
 
+    <button id="processBtn" disabled>▶ Запустить обработку</button>
+    <button id="resetBtn" style="display: none;">🗑 Сменить шаблон</button>
+    
+    <div id="status"></div>
+    <textarea id="debugLog" readonly placeholder="Текст из первого PDF (для отладки)"></textarea>
+</div>
+
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const processBtn = document.getElementById('processBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusDiv = document.getElementById('status');
+    const debugLog = document.getElementById('debugLog');
+    const templateStep = document.getElementById('templateStep');
+    const pdfStep = document.getElementById('pdfStep');
+    const templateFileInput = document.getElementById('templateFile');
+
+    const ALL_KEYS = [
+        "№ перевозки", "Предложение", "Время назначения", "Перевозчик", 
+        "Контактное лицо / Contact person", "Наименование клиента", "Отдел планирования", 
+        "Плановая дата загрузки", "Плановая дата разгрузки"
+    ];
+
+    let savedTemplateBase64 = localStorage.getItem('excelTemplateBase64');
+
+    function arrayBufferToBase64(buffer) {
+        let binary = '';
+        const bytes = new Uint8Array(buffer);
+        for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return window.btoa(binary);
+    }
+
+    function base64ToArrayBuffer(base64) {
+        const binary_string = window.atob(base64);
+        const len = binary_string.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = binary_string.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+
+    function checkTemplateStatus() {
+        if (savedTemplateBase64) {
+            templateStep.style.display = 'none';
+            pdfStep.style.display = 'block';
+            processBtn.disabled = false;
+            resetBtn.style.display = 'block';
+        } else {
+            templateStep.style.display = 'block';
+            pdfStep.style.display = 'none';
+            processBtn.disabled = true;
+            resetBtn.style.display = 'none';
+        }
+    }
+    checkTemplateStatus(); 
+
+    templateFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        statusDiv.textContent = 'Сохранение шаблона в браузере...';
+        statusDiv.className = 'busy';
+        try {
+            const buffer = await file.arrayBuffer();
+            savedTemplateBase64 = arrayBufferToBase64(buffer);
+            localStorage.setItem('excelTemplateBase64', savedTemplateBase64);
+            statusDiv.textContent = '✅ Шаблон сохранен! Теперь выбирайте только PDF.';
+            statusDiv.className = 'success';
+            checkTemplateStatus();
+        } catch (err) {
+            statusDiv.textContent = '❌ Ошибка сохранения: ' + err.message;
+            statusDiv.className = 'error';
+        }
+    });
+
+    resetBtn.addEventListener('click', () => {
+        localStorage.removeItem('excelTemplateBase64');
+        savedTemplateBase64 = null;
+        templateFileInput.value = '';
+        statusDiv.textContent = 'Шаблон удален. Пожалуйста, выберите новый.';
+        statusDiv.className = '';
+        checkTemplateStatus();
+    });
+
+    async function extractTextFromPDF(file) {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullTextLines = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const textContent = await page.getTextContent();
+            const lines = {};
+            textContent.items.forEach(item => {
+                const y = Math.round(item.transform[5]);
+                if (!lines[y]) lines[y] = [];
+                lines[y].push({ x: item.transform[4], text: item.str });
+            });
+            const sortedY = Object.keys(lines).map(Number).sort((a, b) => b - a);
+            sortedY.forEach(y => {
+                const lineItems = lines[y].sort((a, b) => a.x - b.x);
+                const lineText = lineItems.map(item => item.text).join(' ').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+                if (lineText) fullTextLines.push(lineText);
+            });
+        }
+        return fullTextLines;
+    }
+
+    // СПЕЦИАЛЬНАЯ ФУНКЦИЯ ДЛЯ ДАТ (Строго ищет дату, не залезая в разгрузку)
+    function extractDateField(lines, ruKey, enKey) {
+        for (let i = 0; i < lines.length; i++) {
+            let line = lines[i];
+            if (line.includes(ruKey)) {
+                // 1. Проверяем эту же строку
+                let match = line.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/);
+                if (match) return match[0];
+
+                // 2. Проверяем следующие 4 строки
+                for (let j = i + 1; j <= i + 4; j++) {
+                    if (j >= lines.length) break;
+                    let nextLine = lines[j].trim();
+                    if (!nextLine) continue;
+
+                    // ЖЕСТКИЙ СТОП для даты загрузки: если видим слово "разгрузки" - прекращаем!
+                    if (ruKey === "Плановая дата загрузки" && (nextLine.toLowerCase().includes("разгрузки") || nextLine.toLowerCase().includes("unloading"))) {
+                        break;
+                    }
+
+                    match = nextLine.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/);
+                    if (match) return match[0];
+                }
+
+                // 3. Проверяем предыдущие 2 строки (если PDF-парсер закинул дату наверх)
+                for (let j = i - 1; j >= Math.max(0, i - 2); j--) {
+                    let prevLine = lines[j].trim();
+                    if (!prevLine) continue;
+                    match = prevLine.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/);
+                    if (match) return match[0];
+                }
+            }
+        }
+        return '';
+    }
+
+    // ОБЫЧНАЯ ФУНКЦИЯ ДЛЯ ТЕКСТА И ЧИСЕЛ
+    function extractField(lines, ruKey, enKey, type) {
+        let currentStopKeys = [];
+        if (ruKey === "Контактное лицо / Contact person") {
+            currentStopKeys = ["Телефон", "Почта", "Email", "Наименование города", "Гос. номер", "Водителя", "Доверенности", "Дата и место"];
+        } else if (ruKey === "Наименование клиента") {
+            currentStopKeys = ["Возможность отгрузить", "Вид собственности", "Документ-основание"];
+        } else if (ruKey === "Отдел планирования") {
+            currentStopKeys = ["Диспетчер", "Вес нетто"];
+        } else if (ruKey === "Перевозчик") {
+            currentStopKeys = ["Тип предложения", "Комментарий"];
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+            let line = lines[i];
+            if (line.includes(ruKey)) {
+                let sameLine = line.replace(ruKey, '').replace(enKey, '').replace(/^[:\s\/]+/, '').trim();
+                let val = validateAndExtract(sameLine, type);
+                if (val) return val;
+
+                for (let j = i + 1; j <= i + 4; j++) {
+                    if (j >= lines.length) break;
+                    let nextLine = lines[j].trim();
+                    if (!nextLine) continue;
+
+                    let isAnotherKey = false;
+                    for (let k = 0; k < ALL_KEYS.length; k++) {
+                        let checkKey = ALL_KEYS[k].split(' / ')[0];
+                        if (checkKey !== ruKey && nextLine.includes(checkKey)) {
+                            isAnotherKey = true; break;
+                        }
+                    }
+                    if (isAnotherKey) break;
+
+                    for (let s = 0; s < currentStopKeys.length; s++) {
+                        if (nextLine.includes(currentStopKeys[s])) {
+                            isAnotherKey = true; break;
+                        }
+                    }
+                    if (isAnotherKey) break; 
+
+                    val = validateAndExtract(nextLine, type);
+                    if (val) return val;
+                }
+            }
+        }
+        return '';
+    }
+
+    function validateAndExtract(text, type) {
+        if (!text) return '';
+        let lower = text.toLowerCase();
+        
+        const ignoreEn = ['appointment time', 'carrier', 'contact person', 'name of client', 'planning department', 'scheduled loading date', 'scheduled unloading date', 'transportation', 'quote', 'appointment'];
+        if (ignoreEn.includes(lower)) return '';
+
+        if (type === 'number') {
+            let match = text.match(/\b\d+\b/);
+            return match ? match[0] : '';
+        }
+        if (type === 'text') {
+            if (ALL_KEYS.some(k => lower.startsWith(k.split(' / ')[0].toLowerCase()))) return '';
+            return text.replace(/^[:\s\/]+/, '').replace(/[:\s\/]+$/, '').trim();
+        }
+        return text;
+    }
+
+    function cleanField(text) {
+        if (!text) return '';
+        let cleaned = text.replace(/[\[\]]/g, '');
+        return cleaned.replace(/[\x00-\x1F\x7F]/g, '').trim().replace(/\s+/g, ' ');
+    }
+
+    function extractDepartment(text) {
+        if (!text) return '';
+        let cleaned = cleanField(text);
+        cleaned = cleaned.replace(/^Planning\s*/i, '');
+        cleaned = cleaned.replace(/^[A-Z0-9]+\s+/i, '');
+        cleaned = cleaned.replace(/^\d+[\s\.\,\-\/]*/, '').trim();
+        return cleaned;
+    }
+
+    processBtn.addEventListener('click', async () => {
+        const pdfFiles = document.getElementById('pdfFiles').files;
+
+        if (!savedTemplateBase64) {
+            statusDiv.textContent = 'Ошибка: Шаблон не найден.';
+            statusDiv.className = 'error';
+            return;
+        }
+        if (pdfFiles.length === 0) {
+            statusDiv.textContent = 'Пожалуйста, выберите PDF-файлы.';
+            statusDiv.className = 'error';
+            return;
+        }
+
+        processBtn.disabled = true;
+        statusDiv.textContent = 'Чтение шаблона и обработка PDF...';
+        statusDiv.className = 'busy';
+        debugLog.style.display = 'none';
+        debugLog.value = '';
+
+        try {
+            const templateBuffer = base64ToArrayBuffer(savedTemplateBase64);
+            const workbook = await XlsxPopulate.fromDataAsync(templateBuffer);
+            const wsTemplate = workbook.sheet(0);
+
+            for (let r = 2; r <= 1000; r++) {
+                ['A', 'B', 'C', 'D', 'F', 'G', 'H', 'K', 'L', 'M', 'O', 'Q'].forEach(col => {
+                    wsTemplate.cell(col + r).value(null);
+                });
+            }
+
+            let wsData = workbook.sheet('PDF Данные');
+            if (!wsData) {
+                wsData = workbook.addSheet('PDF Данные');
+                const headers = ["№ перевозки", "Предложение", "Время назначения", "Перевозчик", "Контактное лицо", "Наименование клиента", "Отдел планирования", "Плановая дата загрузки", "Плановая дата разгрузки"];
+                headers.forEach((h, i) => { wsData.cell(1, i + 1).value(h); });
+            } else {
+                for (let r = 2; r <= 1000; r++) {
+                    for (let c = 1; c <= 9; c++) wsData.cell(r, c).value(null);
+                }
+            }
+
+            let rowNum = 2;
+            let fileCount = 0;
+            let firstPdfText = "";
+
+            for (const file of pdfFiles) {
+                statusDiv.textContent = `Обработка: ${file.name}...`;
+                const lines = await extractTextFromPDF(file);
+                if (fileCount === 0) firstPdfText = lines.join('\n');
+
+                let fields = [
+                    extractField(lines, "№ перевозки", "Transportation", "number"),
+                    extractField(lines, "Предложение", "Quote", "number"),
+                    extractDateField(lines, "Время назначения", "Appointment time"), // Столбец C
+                    extractField(lines, "Перевозчик", "Carrier", "text"),
+                    extractField(lines, "Контактное лицо / Contact person", "", "text"), 
+                    extractField(lines, "Наименование клиента", "Name of client", "text"),
+                    extractField(lines, "Отдел планирования", "Planning department", "text"),
+                    extractDateField(lines, "Плановая дата загрузки", "Scheduled loading date"), // Столбец D
+                    extractDateField(lines, "Плановая дата разгрузки", "Scheduled unloading date")
+                ];
+
+                fields[0] = fields[0] || '';
+                fields[1] = fields[1] || '';
+                fields[3] = cleanField(fields[3].split(',')[0] || '');
+                fields[4] = cleanField(fields[4]);
+                fields[5] = cleanField(fields[5]);
+                fields[6] = extractDepartment(fields[6]);
+                fields[7] = cleanField(fields[7]);
+                fields[8] = cleanField(fields[8]);
+
+                fields.forEach((val, i) => { wsData.cell(rowNum, i + 1).value(val); });
+
+                wsTemplate.cell("A" + rowNum).value(new Date());
+                wsTemplate.cell("B" + rowNum).value(fields[4]);
+                wsTemplate.cell("C" + rowNum).value(fields[2]); // Дата заявки (Время назначения)
+                wsTemplate.cell("D" + rowNum).value(fields[7]); // Дата отгрузки (Плановая дата загрузки)
+                wsTemplate.cell("F" + rowNum).value(fields[6]);
+                wsTemplate.cell("G" + rowNum).value(fields[5]);
+                wsTemplate.cell("H" + rowNum).value(fields[0]);
+                wsTemplate.cell("K" + rowNum).value("Срыв ТЭК");
+                wsTemplate.cell("L" + rowNum).value(fields[3]);
+                wsTemplate.cell("O" + rowNum).value("Срыв ТЭК");
+                wsTemplate.cell("Q" + rowNum).value(fields[1] ? Number(fields[1]) : null);
+
+                wsTemplate.cell("M" + rowNum).formula(`IFERROR(IF(O${rowNum}="опоздание",MAX(3000,Q${rowNum}*0.05),IF(O${rowNum}="Срыв ТЭК",MAX(5000,Q${rowNum}*0.1),"")),"")`);
+
+                rowNum++;
+                fileCount++;
+            }
+
+            const outBuffer = await workbook.outputAsync();
+            const blob = new Blob([outBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Объединенный_шаблон_претензий.xlsx';
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            statusDiv.textContent = `✅ Готово! Обработано PDF: ${fileCount}.`;
+            statusDiv.className = 'success';
+            
+            debugLog.value = firstPdfText;
+            debugLog.style.display = 'block';
+
+        } catch (error) {
+            console.error(error);
+            statusDiv.textContent = `❌ Ошибка: ${error.message}`;
+            statusDiv.className = 'error';
+        } finally {
+            processBtn.disabled = false;
+        }
+    });
+</script>
 </body>
 </html>
