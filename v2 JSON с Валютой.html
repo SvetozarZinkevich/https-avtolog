@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Средние ставки Loginet</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 20px; max-width: 1200px; }
+  input[type=file] { margin-bottom: 16px; }
+  table { border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+  th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+  th { background: #f0f0f0; }
+  button { margin: 12px 0; padding: 6px 14px; cursor: pointer; }
+  pre { background: #f7f7f7; padding: 12px; border-radius: 6px; max-height: 400px; overflow: auto; font-size: 12px; }
+  .hint { color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Средние ставки Loginet</h1>
+<p class="hint">Выберите отчёт из Loginet (XLSX/CSV). Скрипт посчитает средние, медиану, мин/макс по каждому направлению и валюте. JSON автоматически попадёт в буфер обмена.</p>
+
+<input type="file" id="file" accept=".xlsx,.xls,.csv">
+<div id="status" class="hint"></div>
+<button id="copy" style="display:none">Скопировать JSON</button>
+<div id="out"></div>
+<pre id="json" style="display:none"></pre>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+(function restoreLast(){
+  const last = localStorage.getItem('loginet-avg-last');
+  if (last) {
+    try {
+      const obj = JSON.parse(last);
+      $('json').textContent = JSON.stringify(obj, null, 2);
+      $('json').style.display = 'block';
+      $('copy').style.display = 'inline-block';
+      $('status').textContent = 'Загружен последний результат из кэша. Выберите новый файл, чтобы обновить.';
+      renderTable(obj);
+    } catch(e){}
+  }
+})();
+
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('status').textContent = 'Читаю файл...';
+  try {
+    const buf = await f.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    if (!rows.length) throw new Error('Пустой файл');
+
+    let hIdx = rows.findIndex(r => r.some(c => String(c).includes('Направление перевозки')));
+    if (hIdx < 0) hIdx = 0;
+    const headers = rows[hIdx].map(h => String(h).trim());
+    const colDir  = headers.findIndex(h => h === 'Направление перевозки');
+    const colRate = headers.findIndex(h => h === 'Финальная ставка перевозки');
+    const colDate = headers.findIndex(h => h === 'Плановая дата погрузки');
+    const colId   = headers.findIndex(h => h === '№ перевозки');
+    const colCur  = headers.findIndex(h => h === 'Валюта перевозки');
+    if (colDir < 0 || colRate < 0) throw new Error('Не найдены нужные колонки');
+
+    const buckets = new Map();
+    let skipped = 0;
+    for (let i = hIdx + 1; i < rows.length; i++) {
+      const dir = String(rows[i][colDir] || '').trim();
+      const raw = rows[i][colRate];
+      const rate = typeof raw === 'number' ? raw
+                  : parseFloat(String(raw).replace(/\s/g,'').replace(',', '.'));
+      if (!dir || !isFinite(rate)) { skipped++; continue; }
+
+      let curRaw = colCur >= 0 ? String(rows[i][colCur] || '').trim() : '';
+      let curCode = '';
+      if (/рубл|rub/i.test(curRaw)) curCode = 'RUB';
+      else if (/евро|eur|€/i.test(curRaw)) curCode = 'EUR';
+      else if (/долл|usd|\$/i.test(curRaw)) curCode = 'USD';
+      else if (curRaw) curCode = curRaw.slice(0, 8).toUpperCase();
+
+      let dateStr = '';
+      if (colDate >= 0) {
+        const dv = rows[i][colDate];
+        if (dv instanceof Date) {
+          const y = dv.getFullYear(), m = String(dv.getMonth()+1).padStart(2,'0'), d = String(dv.getDate()).padStart(2,'0');
+          dateStr = `${y}-${m}-${d}`;
+        } else if (dv) {
+          dateStr = String(dv).slice(0, 10);
+        }
+      }
+      let idStr = '';
+      if (colId >= 0) {
+        const iv = rows[i][colId];
+        if (iv instanceof Date) idStr = String(iv.getTime());
+        else if (iv !== '' && iv != null) idStr = String(iv).trim();
+      }
+
+      const bucketKey = curCode ? (dir + '|' + curCode) : dir;
+      if (!buckets.has(bucketKey)) buckets.set(bucketKey, { items: [], currency: curCode });
+      buckets.get(bucketKey).items.push({ date: dateStr, rate: Math.round(rate), id: idStr });
+    }
+
+    const result = {};
+    for (const [key, bucket] of buckets) {
+      const arr = bucket.items;
+      const nums = arr.map(x => x.rate);
+      const sum = nums.reduce((a,b)=>a+b,0);
+      const avg = sum / nums.length;
+      const s = [...nums].sort((a,b)=>a-b);
+      const median = s.length % 2 ? s[(s.length-1)/2] : (s[s.length/2-1] + s[s.length/2]) / 2;
+      const items = [...arr].sort((a,b) => a.date.localeCompare(b.date));
+      result[key] = {
+        avg: Math.round(avg),
+        median: Math.round(median),
+        min: Math.min(...nums),
+        max: Math.max(...nums),
+        count: arr.length,
+        currency: bucket.currency,
+        items: items
+      };
+    }
+
+    renderTable(result);
+    $('json').textContent = JSON.stringify(result, null, 2);
+    $('json').style.display = 'block';
+    $('copy').style.display = 'inline-block';
+
+    localStorage.setItem('loginet-avg-last', JSON.stringify(result));
+
+    let copyMsg = '';
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(result));
+      copyMsg = ' JSON автоматически скопирован в буфер.';
+    } catch(e) {
+      copyMsg = ' Не удалось скопировать автоматически — нажмите кнопку.';
+    }
+
+    const total = Object.values(result).reduce((s,r)=>s+r.count,0);
+    $('status').textContent = `Строк: ${total}. Направлений: ${Object.keys(result).length}. Пропущено: ${skipped}.${copyMsg}`;
+  } catch (err) {
+    $('status').textContent = 'Ошибка: ' + err.message;
+  }
+});
+
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('json').textContent);
+    $('copy').textContent = 'Скопировано ✓';
+    setTimeout(() => $('copy').textContent = 'Скопировать JSON', 1500);
+  } catch(e) {
+    alert('Не удалось скопировать. Выделите JSON вручную.');
+  }
+});
+
+function renderTable(result) {
+  const arr = Object.entries(result).map(([dir,v]) => ({dir, ...v}));
+  arr.sort((a,b) => b.count - a.count);
+  $('out').innerHTML = '<table><thead><tr>' +
+    '<th>Направление</th><th>Валюта</th><th>Средняя</th><th>Медиана</th><th>Мин</th><th>Макс</th><th>Кол-во</th>' +
+    '</tr></thead><tbody>' +
+    arr.map(r => `<tr><td>${esc(r.dir)}</td><td>${r.currency||''}</td><td>${r.avg}</td><td>${r.median}</td><td>${r.min}</td><td>${r.max}</td><td>${r.count}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+</script>
+</body>
+</html>
